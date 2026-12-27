@@ -105,6 +105,7 @@
   function text(n) {
     // Movies names its server in its connection error.
     if (n.nodeValue.indexOf('(api.daylit.net)') >= 0) n.nodeValue = n.nodeValue.replace(/\s*\(api\.daylit\.net\)/, '')
+    if (n.nodeValue === 'Chess Playground') n.nodeValue = 'Chess.com'
     if (n.nodeValue.indexOf('BrowOS') < 0) return
     if (n.parentElement && n.parentElement.closest(SKIP)) return
     n.nodeValue = n.nodeValue.replace(OLD, NAME)
@@ -112,6 +113,7 @@
   function attrs(el) {
     ['aria-label', 'title', 'placeholder', 'alt'].forEach(function (k) {
       var v = el.getAttribute(k)
+      if (v === 'Chess Playground') el.setAttribute(k, 'Chess.com')
       if (v && v.indexOf('BrowOS') >= 0) el.setAttribute(k, v.replace(OLD, NAME))
     })
   }

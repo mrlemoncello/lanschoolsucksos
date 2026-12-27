@@ -7,7 +7,7 @@ and the ads are switched off. The theme is in `theme/`:
 
 - `theme.css`: colors, dock, menu bar, windows, start screen
 - `theme.js`: start screen, snow, edge glow, on-screen name
-- `apps.js`: the extra apps (the list is at the top) and their windows
+- `apps.js`: Chess opening chess.com, and the extra apps (the list is at the top) and their windows
 - `apps/`: Weather, Art Studio and Arcade
 - `battery.js`: the menu bar battery, its menu and Low Power Mode
 - `accounts.js`: points accounts at the Cloudflare server

@@ -122,6 +122,19 @@
   }, true)
   addEventListener('keydown', function (e) { if (e.key === 'Escape') toggleFolder(false) })
 
+  // The Chess app opens the real chess.com in a new tab, from the dock, Launchpad or Spotlight.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-dock-app=chess], .lp-item:not(.ls-lp), .spot-list button')
+    if (!b) return
+    var name = b.querySelector('.sp-label, .lp-item > span')
+    var direct = b.dataset.dockApp === 'chess'
+    if (!direct && !(name && /^Chess(\.com| Playground)$/.test(name.textContent))) return
+    e.preventDefault()
+    e.stopPropagation()
+    window.open('https://www.chess.com/', '_blank', 'noopener')
+    if (!direct) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) // closes Launchpad or Spotlight
+  }, true)
+
   // ---- Dock folder ----
   var tile = function (id, cls) {
     return make('button', { type: 'button', className: cls, onclick: function () { launch(id) } }, [icon(id), make('span', { textContent: APPS[id].title })])
