@@ -7,7 +7,7 @@ and the ads are switched off. The theme is in `theme/`:
 
 - `theme.css`: colors, dock, menu bar, windows, start screen
 - `theme.js`: start screen, snow, edge glow, on-screen name
-- `apps.js`: Chess opening chess.com, and the extra apps (the list is at the top) and their windows
+- `apps.js`: the extra apps (the list is at the top) and their windows
 - `apps/`: Weather, Art Studio and Arcade
 - `battery.js`: the menu bar battery, its menu and Low Power Mode
 - `accounts.js`: points accounts at the Cloudflare server
@@ -33,7 +33,9 @@ in Global Chat for the moderation commands.
 
 The website can be on any host. The Cloudflare address it uses is `SERVER`, at the top of `theme/accounts.js`.
 
-Music, Movies and Safari still load their content through the original servers.
+The Movies app shows the website set at the top of `assets/Movies-DajChdh0.js`.
+
+Music and Safari still load their content through the original servers.
 
 ## Amazon S3
 
