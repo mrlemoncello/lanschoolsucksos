@@ -8,6 +8,9 @@
   //   tab   opens the real site in a new browser tab
   //   js    runs theme/apps/<name>.js in a window
   var APPS = {
+    customize: { title: 'Customize', js: true, w: 760, h: 600 },
+    homework: { title: 'Homework', js: true, w: 720, h: 560 },
+    snake: { title: 'Snake', js: true, w: 780, h: 580 },
     youtube: { title: 'YouTube', site: 'https://youtube.com' },
     weather: { title: 'Weather', js: true },
     canvas: { title: 'Art Studio', js: true, w: 860 },
@@ -117,6 +120,8 @@
   document.addEventListener('pointerdown', function (e) {
     if (e.target.closest('.windows, [data-dock-app]')) raise(false)
   }, true)
+
+  LSO.launch = launch
 
   // ---- Launchpad ----
   var pads = Object.keys(APPS).map(function (id, i) {

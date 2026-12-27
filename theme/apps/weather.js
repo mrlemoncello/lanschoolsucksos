@@ -115,7 +115,9 @@
         `;
         win.appendChild(body);
 
-        let curLat = 42.8648, curLon = -84.9125, curName = "Portland, Michigan", imperial = true;
+        // Shared with the weather widget.
+        const saved = parent.LSO.get('city');
+        let curLat = saved.lat, curLon = saved.lon, curName = saved.name, imperial = parent.LSO.get('imperial');
         const wLoc = body.querySelector('[data-weather-loc]');
         const wTime = body.querySelector('[data-weather-time]');
         const wBadge = body.querySelector('[data-weather-badge]');
@@ -155,6 +157,7 @@
 
         const loadWeather = async (lat, lon, name) => {
           curLat = lat; curLon = lon; curName = name;
+          parent.LSO.set({ city: { lat, lon, name }, imperial });
           wLoc.textContent = name;
           const tUnit = imperial ? 'fahrenheit' : 'celsius';
           const wUnit = imperial ? 'mph' : 'kmh';
@@ -254,6 +257,7 @@
           } catch {}
         });
 
+        wUnitBtn.textContent = imperial ? '°F / mph' : '°C / kmh';
         wUnitBtn.addEventListener('click', () => {
           imperial = !imperial;
           wUnitBtn.textContent = imperial ? '°F / mph' : '°C / kmh';

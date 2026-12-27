@@ -1,4 +1,4 @@
-// LanschoolsucksOS layer over the built apps: start screen, snow, edge glow and naming.
+// LanschoolsucksOS layer over the built apps: start screen and naming.
 (function () {
   var NAME = 'LanschoolsucksOS'
   var html = document.documentElement
@@ -47,47 +47,11 @@
       if (!boot || boot.dataset.done === 'true') break
       await wait(100)
     }
+    if (window.LSO && LSO.get('lockOnOpen')) LSO.lock()
     intro.dataset.leaving = ''
     await wait(900)
     intro.remove()
   }
-
-  // ---- Snow and edge glow ----
-  var canvas = make('canvas', { id: 'ls-snow' })
-  var glow = make('div', { id: 'ls-glow' })
-  canvas.setAttribute('aria-hidden', 'true')
-  var ctx = canvas.getContext('2d'), w, h, angle = 0, last = 0
-  var size = function () { w = canvas.width = innerWidth; h = canvas.height = innerHeight }
-  size()
-  addEventListener('resize', size)
-  var flakes = Array.from({ length: 90 }, function () {
-    return { x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.2 + .8, d: Math.random() * 90, v: Math.random() * .7 + .4 }
-  })
-  // Off when the system, or Reduce Motion in Settings, or Low Power Mode asks for less movement.
-  var calm = matchMedia('(prefers-reduced-motion: reduce)')
-  ;(function draw(now) {
-    requestAnimationFrame(draw)
-    if (now - last < 30) return // about 30fps, to stay light on slow laptops
-    var step = Math.min((now - last) / 16.7, 4) || 1
-    last = now
-    // They live inside the desktop, so windows and the dock stay in front. Put them back if the desktop redraws it.
-    var desk = document.querySelector('.desktop')
-    if (!desk) return
-    if (canvas.parentNode !== desk) desk.append(canvas, glow)
-    ctx.clearRect(0, 0, w, h)
-    if (calm.matches || html.dataset.motion === 'reduced' || 'lowPower' in html.dataset) return
-    angle += .01 * step
-    ctx.fillStyle = 'rgba(255,255,255,.75)'
-    ctx.beginPath()
-    flakes.forEach(function (f) {
-      f.y += f.v * step
-      f.x += Math.sin(angle + f.d) * .4 * step
-      if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w }
-      ctx.moveTo(f.x + f.r, f.y)
-      ctx.arc(f.x, f.y, f.r, 0, 7)
-    })
-    ctx.fill()
-  })(0)
 
   // ---- Naming ----
   // Visitors from before the name was changed have the starter files, songs and events saved under the old one.
@@ -105,6 +69,8 @@
   function text(n) {
     // Movies names its server in its connection error.
     if (n.nodeValue.indexOf('(api.daylit.net)') >= 0) n.nodeValue = n.nodeValue.replace(/\s*\(api\.daylit\.net\)/, '')
+    // The accounts server didn't answer. If the internet itself works, the network is blocking it.
+    if (navigator.onLine && /^Can.t reach (LanschoolsucksOS|BrowOS)\. Check your connection\.$/.test(n.nodeValue)) n.nodeValue = 'Accounts aren’t available on this network. The rest of LanschoolsucksOS still works.'
     if (n.nodeValue.indexOf('BrowOS') < 0) return
     if (n.parentElement && n.parentElement.closest(SKIP)) return
     n.nodeValue = n.nodeValue.replace(OLD, NAME)
