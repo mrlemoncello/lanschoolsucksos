@@ -1,4 +1,4 @@
-// The apps from the original LanschoolsucksOS page that the built apps don't include: a dock folder, Launchpad icons and windows.
+// The apps from the original LanschoolsucksOS page that the built apps don't include: Launchpad icons and windows.
 (function () {
   var EMBED = 'https://bulsobk.s3.dualstack.us-east-1.amazonaws.com/index.html#/embed?w='
   var AWS = 'https://c74verlrul246sz72gyyuqqbzi0ztodz.lambda-url.us-east-1.on.aws/'
@@ -49,7 +49,6 @@
 
   function launch(id) {
     var app = APPS[id]
-    toggleFolder(false)
     if (app.tab) return void window.open(app.tab, '_blank', 'noopener')
     if (open[id]) return focus(open[id])
     var frame = make('iframe', { title: app.title, allow: 'autoplay; fullscreen; clipboard-write' })
@@ -66,7 +65,7 @@
     }
     var bar = make('div', { className: 'win-titlebar' }, [
       make('div', { className: 'lights' }, [
-        light('close', 'Close window', function () { win.remove(); delete open[id]; dots() }),
+        light('close', 'Close window', function () { win.remove(); delete open[id] }),
         light('min', 'Minimize window', function () { win.hidden = true }),
         light('max', 'Zoom window', zoom),
       ]),
@@ -96,7 +95,6 @@
     open[id] = win
     layer.appendChild(win)
     focus(win)
-    dots()
   }
   function drag(handle, move, win) {
     handle.addEventListener('pointerdown', function (e) {
@@ -118,34 +116,11 @@
   })
   document.addEventListener('pointerdown', function (e) {
     if (e.target.closest('.windows, [data-dock-app]')) raise(false)
-    if (!e.target.closest('#ls-folder, #ls-more')) toggleFolder(false)
   }, true)
-  addEventListener('keydown', function (e) { if (e.key === 'Escape') toggleFolder(false) })
-
-  // ---- Dock folder ----
-  var tile = function (id, cls) {
-    return make('button', { type: 'button', className: cls, onclick: function () { launch(id) } }, [icon(id), make('span', { textContent: APPS[id].title })])
-  }
-  var folder = make('div', { id: 'ls-folder', hidden: true }, [
-    make('b', { textContent: 'More Apps' }),
-    make('div', { className: 'ls-tiles' }, Object.keys(APPS).map(function (id) { return tile(id, 'ls-tile') })),
-  ])
-  var dot = make('span', { className: 'dock-dot' })
-  var more = make('button', { id: 'ls-more', type: 'button', className: 'dock-item', onclick: function () { toggleFolder(folder.hidden) } }, [
-    make('span', { className: 'dock-tip', textContent: 'More Apps' }),
-    make('span', { className: 'dock-icon' }, [icon('more', 'app-svg')]), dot,
-  ])
-  more.setAttribute('aria-label', 'More Apps')
-  function toggleFolder(show) {
-    folder.hidden = !show
-    more.setAttribute('aria-expanded', show)
-  }
-  function dots() { dot.dataset.on = Object.keys(open).length > 0 }
-  dots()
 
   // ---- Launchpad ----
   var pads = Object.keys(APPS).map(function (id, i) {
-    var b = tile(id, 'lp-item ls-lp')
+    var b = make('button', { type: 'button', className: 'lp-item ls-lp' }, [icon(id), make('span', { textContent: APPS[id].title })])
     b.style.setProperty('--i', 17 + i)
     b.onclick = function (e) {
       e.stopPropagation()
@@ -166,12 +141,7 @@
   function place() {
     var desk = document.querySelector('.desktop')
     if (!desk) return
-    if (layer.parentNode !== desk) desk.append(layer, folder)
-    var bin = document.querySelector('.dock .dock-sep')
-    if (bin) {
-      while (bin.parentNode && !bin.parentNode.classList.contains('dock')) bin = bin.parentNode
-      if (more.nextSibling !== bin) bin.before(more)
-    }
+    if (layer.parentNode !== desk) desk.append(layer)
     var grid = document.querySelector('.lp-grid')
     if (grid && pads[0].parentNode !== grid) grid.append.apply(grid, pads)
     if (grid) filter()
