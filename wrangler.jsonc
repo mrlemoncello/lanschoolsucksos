@@ -4,6 +4,8 @@
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-10-01",
   "assets": { "directory": ".", "binding": "ASSETS", "html_handling": "none", "run_worker_first": ["/", "/api/*"] },
+  // Who owns the site. Empty means the first account made. Only put in a username that already has an account.
+  "vars": { "OWNER": "" },
   "durable_objects": { "bindings": [{ "name": "ACCOUNTS", "class_name": "Accounts" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Accounts"] }]
 }

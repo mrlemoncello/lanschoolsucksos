@@ -60,7 +60,7 @@
     menu.setAttribute('role', 'dialog')
     menu.setAttribute('aria-label', 'Battery')
     var row = make('label', 'ls-bat-row'), words = make('span', '', 'Low Power Mode'), box = make('input')
-    words.append(make('small', '', 'Stops the snow and edge glow'))
+    words.append(make('small', '', 'Stops the moving background and glow'))
     box.type = 'checkbox'
     box.setAttribute('role', 'switch')
     box.checked = 'lowPower' in html.dataset
@@ -134,7 +134,7 @@
       note.append(on)
     }
     note.append(shut)
-    document.querySelector('.desktop').append(note)
+    LSO.notes().append(note)
     setTimeout(function () { note.remove() }, 15000)
   }
 

@@ -6,9 +6,13 @@ Changes to the built apps in `assets/`: the name, account requests go to this si
 and the ads are switched off. The theme is in `theme/`:
 
 - `theme.css`: colors, dock, menu bar, windows, start screen
-- `theme.js`: start screen, snow, edge glow, on-screen name
+- `theme.js`: start screen, on-screen name
+- `extras.js`: wallpapers, widgets, lock screen, reminders and the settings the apps share
+- `seasons.js`: snow, petals, fireflies, leaves and fireworks
+- `update.js`: the Update button
 - `apps.js`: the extra apps (the list is at the top) and their windows
-- `apps/`: Weather, Art Studio and Arcade
+- `tour.js`: the guided tour
+- `apps/`: Hangout, Customize, Homework, Snake, Weather, Art Studio and Arcade
 - `battery.js`: the menu bar battery, its menu and Low Power Mode
 - `accounts.js`: points accounts at the Cloudflare server
 - `icons/`, `logo.png`, `wallpaper.jpg`: pictures
@@ -33,10 +37,17 @@ in Global Chat for the moderation commands.
 
 The website can be on any host. The Cloudflare address it uses is `SERVER`, at the top of `theme/accounts.js`.
 
-Music, Movies and Safari still load their content through the original servers.
+The Movies app shows the website set at the top of `assets/Movies-DajChdh0.js`.
+
+Music and Safari still load their content through the original servers.
 
 ## Amazon S3
 
 In AWS CloudShell, this makes the bucket the first time and updates the site after that:
 
     curl -fsSL https://raw.githubusercontent.com/speedgame333-maker/lanschoolsucksos/main/deploy/s3.sh | bash
+
+## Updates
+
+Run `node deploy/version.mjs` before pushing a change. It gives the site a new version number, and open copies then show an
+Update button in the menu bar.

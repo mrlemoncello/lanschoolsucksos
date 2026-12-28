@@ -1,8 +1,9 @@
-// The accounts server: sign-up and sign-in, Messages, FaceTime calls, synced data and online chess.
+// The accounts server: sign-up and sign-in, Messages, FaceTime calls, synced data, game scores and online chess.
 // It answers the same requests as the original server, so the apps work without changes.
 // Everything is kept in one Durable Object, which has its own small SQLite database.
 import { DurableObject } from 'cloudflare:workers'
 import { Chess } from './chess.js'
+import { Hangout } from './hangout.js'
 
 const CORS = {
   'access-control-allow-origin': '*', // Sign-in is a token in a header, never a cookie, so other sites gain nothing.
@@ -95,8 +96,15 @@ export class Accounts extends DurableObject {
       CREATE TABLE IF NOT EXISTS chunks (media INTEGER NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (media, n));
       CREATE TABLE IF NOT EXISTS sync (user INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (user, key));
       CREATE TABLE IF NOT EXISTS facts (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS scores (game TEXT NOT NULL, user INTEGER NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (game, user)) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS scores_top ON scores (game, score DESC, at);
       CREATE TABLE IF NOT EXISTS games (code TEXT PRIMARY KEY, data TEXT NOT NULL, touched INTEGER NOT NULL) WITHOUT ROWID;
     `)
+    // The first account made is the owner. To choose someone else, put their username in OWNER in wrangler.jsonc.
+    if (env.OWNER && this.row('SELECT id FROM users WHERE username = ?', env.OWNER)) {
+      this.sql.exec("UPDATE users SET role = '' WHERE role = 'owner' AND username <> ?", env.OWNER)
+      this.sql.exec("UPDATE users SET role = 'owner' WHERE username = ?", env.OWNER)
+    }
     this.sessions = new Map() // token hash -> { user, expires }, to save reading the database on every poll
     this.lists = new Map() // user id -> { change, convs }
     this.change = 0
@@ -107,7 +115,12 @@ export class Accounts extends DurableObject {
     this.lastRoom = 0
     this.games = new Map()
     this.watchers = new Map()
+    this.hangout = new Hangout(this, ctx)
   }
+
+  webSocketMessage(ws, message) { return this.hangout.message(ws, message) }
+  webSocketClose(ws) { this.hangout.closed(ws) }
+  webSocketError(ws) { this.hangout.closed(ws) }
 
   all(query, ...values) { return this.sql.exec(query, ...values).toArray() }
   row(query, ...values) { return this.all(query, ...values)[0] ?? null }
@@ -132,7 +145,7 @@ export class Accounts extends DurableObject {
         try { const v = JSON.parse(text || '{}'); if (v && typeof v === 'object') return v } catch {}
         return fail(400, 'That request was not understood.')
       }
-      const areas = { account: this.account, messages: this.messages, sync: this.sync, stats: this.stats, room: this.room, chess: this.chess }
+      const areas = { account: this.account, messages: this.messages, sync: this.sync, stats: this.stats, room: this.room, chess: this.chess, scores: this.scores, hangout: this.hangout.request.bind(this.hangout) }
       const handler = Object.hasOwn(areas, area) ? areas[area] : null
       const answer = handler ? await handler.call(this, c) : null
       if (answer == null) fail(404, 'Not found.')
@@ -164,6 +177,13 @@ export class Accounts extends DurableObject {
 
   token(c) { return /^Bearer ([0-9a-f]{64})$/.exec(c.request.headers.get('authorization') ?? '')?.[1] ?? null }
 
+  // The person a sign-in belongs to, or null.
+  async whose(token) {
+    const r = this.row('SELECT u.*, s.expires FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ?', await sha(token))
+    return r && !r.banned && r.expires >= now() ? r : null
+  }
+  forget() { this.sessions.clear() }
+
   async me(c) {
     const token = this.token(c)
     if (!token) fail(401, 'Sign in first.')
@@ -183,7 +203,8 @@ export class Accounts extends DurableObject {
     return s.user
   }
 
-  signOutEverywhere(user) {
+  signOutEverywhere(user, reason = 'You have been signed out. Sign in again.') {
+    this.hangout.drop(user, reason)
     this.sql.exec('DELETE FROM sessions WHERE user = ?', user)
     this.sessions.clear()
   }
@@ -263,6 +284,24 @@ export class Accounts extends DurableObject {
       return { ok: true }
     }
     return null
+  }
+
+  // ---- Leaderboards: each person's best score ----
+  // Games run in the browser, so a score can be faked. The top possible score is the only check.
+
+  async scores(c) {
+    const TOP = { snake: 397 } // a 20 by 20 board, less the 3 squares the snake starts with
+    const game = c.path[0] ?? ''
+    if (c.path.length !== 1 || !Object.hasOwn(TOP, game)) return null
+    const me = await this.me(c)
+    if (c.method === 'POST') {
+      this.limit('score:' + me.id, 30, 60)
+      const score = (await c.body()).score
+      if (!Number.isInteger(score) || score < 1 || score > TOP[game]) fail(400, 'That score is not valid.')
+      this.sql.exec('INSERT INTO scores VALUES (?1, ?2, ?3, ?4) ON CONFLICT (game, user) DO UPDATE SET score = ?3, at = ?4 WHERE ?3 > score', game, me.id, score, now())
+    } else if (c.method !== 'GET') return null
+    const top = this.all('SELECT u.display, u.username, s.score, s.user = ? AS me FROM scores s JOIN users u ON u.id = s.user WHERE s.game = ? AND u.banned = 0 ORDER BY s.score DESC, s.at LIMIT 10', me.id, game)
+    return { top: top.map((r) => ({ ...r, me: !!r.me })), best: this.row('SELECT score FROM scores WHERE game = ? AND user = ?', game, me.id)?.score ?? 0 }
   }
 
   // The Movies app reports what people watch. That is not needed for anything, so it is not kept.
