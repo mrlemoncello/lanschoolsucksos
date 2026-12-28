@@ -1,0 +1,11 @@
+name: Purge jsDelivr Cache
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger jsDelivr purge
+        run: curl -s https://purge.jsdelivr.net/gh/mrlemoncello/lanschoolsucksos@main/index.svg
