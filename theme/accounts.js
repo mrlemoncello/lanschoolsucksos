@@ -5,6 +5,7 @@
   var SERVER = 'https://lanschoolsucksos.henryrinderknecht75.workers.dev'
 
   var OURS = /^(?:https?:\/\/[^/]+)?(\/api\/(?:account|messages|sync|stats|room|chess|scores)\/.*)$/
+  window.LSO_SERVER = SERVER
   window.LSO_ACCOUNTS = function (url, options) {
     // The sponsored desktop card: answer that there is none.
     if (/\/api\/card(\/|$|\?)/.test(url)) return Promise.resolve(new Response('{"card":null}', { headers: { 'content-type': 'application/json' } }))

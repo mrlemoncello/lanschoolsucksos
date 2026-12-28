@@ -9,6 +9,7 @@
   //   js    runs theme/apps/<name>.js in a window
   var APPS = {
     customize: { title: 'Customize', js: true, w: 760, h: 600 },
+    hangout: { title: 'Hangout', js: true, w: 1080, h: 680 },
     homework: { title: 'Homework', js: true, w: 720, h: 560 },
     snake: { title: 'Snake', js: true, w: 780, h: 580 },
     youtube: { title: 'YouTube', site: 'https://youtube.com' },
@@ -54,7 +55,7 @@
     var app = APPS[id]
     if (app.tab) return void window.open(app.tab, '_blank', 'noopener')
     if (open[id]) return focus(open[id])
-    var frame = make('iframe', { title: app.title, allow: 'autoplay; fullscreen; clipboard-write' })
+    var frame = make('iframe', { title: app.title, allow: 'autoplay; fullscreen; clipboard-write; microphone' })
     if (app.js) {
       frame.srcdoc = '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="' + base + 'apps/apps.css"><body><script src="' + base + 'apps/' + id + '.js"><\/script>'
     } else {
@@ -68,7 +69,7 @@
     }
     var bar = make('div', { className: 'win-titlebar' }, [
       make('div', { className: 'lights' }, [
-        light('close', 'Close window', function () { win.remove(); delete open[id] }),
+        light('close', 'Close window', function () { win.remove(); delete open[id]; if (id === 'hangout') dot.dataset.on = false }),
         light('min', 'Minimize window', function () { win.hidden = true }),
         light('max', 'Zoom window', zoom),
       ]),
@@ -97,6 +98,7 @@
     }, win)
     open[id] = win
     layer.appendChild(win)
+    if (id === 'hangout') dot.dataset.on = true
     focus(win)
   }
   function drag(handle, move, win) {
@@ -122,6 +124,16 @@
   }, true)
 
   LSO.launch = launch
+  // The added apps that are open and not minimized.
+  LSO.openApps = function () { return Object.keys(open).filter(function (id) { return !open[id].hidden }) }
+  LSO.isOpen = function (id) { return !!open[id] && !open[id].hidden && open[id].dataset.active === 'true' }
+
+  // Hangout gets its own place in the dock.
+  var dot = make('span', { className: 'dock-dot' })
+  var hang = make('button', { id: 'ls-hangout', type: 'button', className: 'dock-item', onclick: function () { launch('hangout') } }, [
+    make('span', { className: 'dock-tip', textContent: 'Hangout' }), make('span', { className: 'dock-icon' }, [icon('hangout', 'app-svg')]), dot,
+  ])
+  hang.setAttribute('aria-label', 'Hangout')
 
   // ---- Launchpad ----
   var pads = Object.keys(APPS).map(function (id, i) {
@@ -147,6 +159,11 @@
     var desk = document.querySelector('.desktop')
     if (!desk) return
     if (layer.parentNode !== desk) desk.append(layer)
+    var bin = document.querySelector('.dock .dock-sep')
+    if (bin) {
+      while (bin.parentNode && !bin.parentNode.classList.contains('dock')) bin = bin.parentNode
+      if (hang.nextSibling !== bin) bin.before(hang)
+    }
     var grid = document.querySelector('.lp-grid')
     if (grid && pads[0].parentNode !== grid) grid.append.apply(grid, pads)
     if (grid) filter()

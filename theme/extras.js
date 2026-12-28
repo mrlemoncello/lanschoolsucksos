@@ -23,6 +23,7 @@
     pin: null, // { salt, hash }
     lockOnOpen: false,
     todo: [],
+    shareActivity: true,
   }
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch (e) { /* storage is off or damaged */ }
   var watchers = []
@@ -49,6 +50,8 @@
     if (document.querySelector('.desktop') && !document.getElementById('ls-intro') && !document.querySelector('.ls-lock')) then()
     else setTimeout(ready, 1000, then)
   }
+
+  LSO.ready = ready
 
   // ---- Notices, at the top right ----
   var stack = make('div', { className: 'ls-notes' })
@@ -111,6 +114,7 @@
       return c
     })
   }
+  LSO.shrink = shrink
   function show(blob) {
     if (photo) URL.revokeObjectURL(photo)
     photo = URL.createObjectURL(blob)
@@ -302,9 +306,29 @@
     if (!menu || menu.querySelector('.ls-item')) return
     var labels = Array.from(menu.querySelectorAll('.ctx-label'), function (l) { return l.textContent })
     if (labels.indexOf('Clean Up') >= 0 && labels.indexOf('New Folder') >= 0) menu.append(make('div', { className: 'ctx-sep' }), item('Change Wallpaper…', function () { LSO.launch('customize') }))
-    else if (labels.some(function (l) { return /^Shut Down/.test(l) })) menu.append(make('div', { className: 'ctx-sep' }), item('Lock Screen', LSO.lock), item('Customize…', function () { LSO.launch('customize') }))
+    else if (labels.some(function (l) { return /^Shut Down/.test(l) })) menu.append(make('div', { className: 'ctx-sep' }), item('Lock Screen', LSO.lock), item('Customize…', function () { LSO.launch('customize') }), item('Take the Tour', LSO.tour))
   }
   new MutationObserver(place).observe(document.getElementById('root'), { childList: true, subtree: true })
+
+  // ---- What someone is doing, for their Hangout profile ----
+  // Music counts while a song plays; then games; then things to watch. Only windows that aren't minimized count.
+  LSO.activity = function () {
+    var win = function (app) { return document.querySelector('.windows .win[data-app=' + app + ']:not([data-state=minimized], [data-state=closing])') }
+    var song = document.querySelector('.am-pill:not([data-empty=true]) .am-pill-mid'), pause = document.querySelector('.am-playbtn[aria-label=Pause]')
+    if (song && pause) {
+      var by = song.querySelector('.am-link-pill, small'), title = song.querySelector('b')
+      return { kind: 'listening', name: (title.firstChild ? title.firstChild.textContent : '') + (by && by.textContent ? ' by ' + by.textContent : '') }
+    }
+    var mine = LSO.openApps()
+    if (mine.indexOf('snake') >= 0) return { kind: 'playing', name: 'Snake' }
+    if (win('chess')) return { kind: 'playing', name: 'Chess' }
+    if (win('game')) return { kind: 'playing', name: win('game').getAttribute('aria-label') || 'a game' }
+    if (mine.indexOf('arcade') >= 0) return { kind: 'playing', name: 'Arcade' }
+    if (win('movies')) return { kind: 'watching', name: 'Movies' }
+    if (mine.indexOf('youtube') >= 0) return { kind: 'watching', name: 'YouTube' }
+    if (mine.indexOf('spotify') >= 0) return { kind: 'listening', name: 'Spotify' }
+    return null
+  }
 
   // ---- Homework reminders: once a day, for anything due by tomorrow ----
   LSO.homework = function () {
